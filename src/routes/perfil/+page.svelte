@@ -3,6 +3,7 @@
   import { goto } from "$app/navigation"
   import * as aplicativo from "../../kapivatar.js"
   import Assobios from "../../assobios.svelte"
+  import LayoutAplicativo from "../LayoutAplicativo.svelte"
 
   let modo = $state("visualizar")
   let dados = $state({})
@@ -255,6 +256,7 @@
   }
 </script>
 
+<LayoutAplicativo>
 {#if modo === "visualizar" || modo === "assobiar"}
   {#if modo === "visualizar"}
     <div class="perfil-detalhe">
@@ -588,6 +590,7 @@
     <p>Nenhum histórico encontrado.</p>
   {/if}
 {/if}
+</LayoutAplicativo>
 
 <style>
   .cabecalho-assobios-perfil {

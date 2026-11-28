@@ -1,10 +1,25 @@
 <script>
   import * as aplicativo from "../../kapivatar.js"
   import { goto } from "$app/navigation"
+  import { onMount } from "svelte"
+  import LayoutAplicativo from "../LayoutAplicativo.svelte"
 
-  let dialogo_erro_diretorio
+  let dialogo_erro_diretorio = $state()
+  let perfil_selecionado = $state(null)
+  let verificando_perfil = $state(true)
 
   const navegar = (url) => goto(url)
+
+  onMount(async () => {
+    try {
+      perfil_selecionado = await aplicativo.obter_diretorio()
+    } catch (erro) {
+      console.error("Erro ao verificar perfil selecionado:", erro)
+      perfil_selecionado = null
+    } finally {
+      verificando_perfil = false
+    }
+  })
 
   const selecionar_diretorio = async () => {
     try {
@@ -32,6 +47,11 @@
   <title>Início · Kapivatar</title>
 </svelte:head>
 
+{#if perfil_selecionado}
+  <LayoutAplicativo>
+    <h1>Início</h1>
+  </LayoutAplicativo>
+{:else if !verificando_perfil}
 <p>Entrar no Kapivatar</p>
 <button class="botao-login-secundario" onclick={selecionar_diretorio}>
   <span class="material-symbols-outlined">folder_shared</span>
@@ -59,6 +79,7 @@
     </button>
   </div>
 </dialog>
+{/if}
 
 <style>
   dialog {
