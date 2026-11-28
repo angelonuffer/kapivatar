@@ -183,7 +183,7 @@ const obter_valor_atual = (versoes) => {
   undefined)?.valor
 }
 
-const ler_perfil = async () => {
+export const ler_perfil = async () => {
   const perfil = await ler_dado("perfil")
   if (!perfil || typeof perfil !== "object" || typeof perfil.chave_privada !== "object" || !perfil.chave_privada) return null
   let chave_privada
@@ -222,7 +222,7 @@ const ler_perfil = async () => {
   }
 }
 
-const atualizar_perfil = async (mudancas) => {
+export const atualizar_perfil = async (mudancas) => {
   const perfil = await ler_dado("perfil")
   if (!perfil || typeof perfil !== "object") throw new Error("Formato de arquivo de perfil não suportado.")
   const atualizado = { ...perfil }
@@ -1585,7 +1585,7 @@ const salvar_assobio = async (diretorio, id, dados, hash_anterior = null) => {
   return versão
 }
 
-const arquivar_assobio = async (id, arquivar) => {
+export const arquivar_assobio = async (id, arquivar) => {
   const diretorio = await obter_diretorio()
   const ativos = await carregar_lista_assobios(diretorio, "assobios")
   const arquivados = await carregar_lista_assobios(diretorio, "assobios_arquivados")
@@ -1600,7 +1600,7 @@ const arquivar_assobio = async (id, arquivar) => {
   }
 }
 
-const carregar_assobios_perfil = async (diretorio, id_perfil, chave_lista, sinal_rota) => {
+export const carregar_assobios_perfil = async (diretorio, id_perfil, chave_lista, sinal_rota) => {
   const lista = await aguardar_rota(carregar_lista_assobios(diretorio, chave_lista), sinal_rota)
   const registros = []
   for (const id of lista.assobios) {
@@ -1615,7 +1615,7 @@ const carregar_assobios_perfil = async (diretorio, id_perfil, chave_lista, sinal
   return registros.sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime())
 }
 
-const publicar_assobio = async (diretorio, id, dados, nota, arquivo_imagem, atributos) => {
+export const publicar_assobio = async (diretorio, id, dados, nota, arquivo_imagem, atributos) => {
   const id_assobio = crypto.randomUUID()
   const dados_assobio = {
     perfil: id,
