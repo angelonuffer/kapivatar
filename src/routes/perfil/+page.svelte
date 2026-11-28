@@ -33,6 +33,7 @@
   let preview_foto_nova = $state("")
   let input_foto_perfil = $state()
   let visibilidade_foto_selecionada = $state("privado")
+  let erro_sair = $state("")
   const urls_preview = new Set()
   const gerar_hash = aplicativo.gerar_hash
   const escrever_arquivo = aplicativo.escrever_arquivo
@@ -56,6 +57,16 @@
     const hash = await aplicativo.gerar_hash(buffer)
     await aplicativo.escrever_arquivo(diretorio, hash, buffer)
     await aplicativo.atualizar_perfil({ foto: hash, visibilidade_foto: visibilidade })
+  }
+  const sair = async () => {
+    erro_sair = ""
+    try {
+      await aplicativo.sair_perfil()
+      await navegar("/")
+    } catch (erro) {
+      console.error("Erro ao sair do perfil:", erro)
+      erro_sair = "Não foi possível sair do perfil. Tente novamente."
+    }
   }
   const tipos_atributo = [
     { valor: "texto", nome: "Texto", icone: "text_fields" },
@@ -278,6 +289,15 @@
         </div>
         <h2>{dados.nome}</h2>
         <p>{dados.bio}</p>
+        <div class="acoes-perfil">
+          <button type="button" class="botao-sair-perfil" onclick={sair}>
+            <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+            <span>Sair</span>
+          </button>
+          {#if erro_sair}
+            <p class="erro-sair-perfil" role="alert">{erro_sair}</p>
+          {/if}
+        </div>
       </div>
     </div>
   {/if}
@@ -691,6 +711,25 @@
   .foto-perfil-container {
     position: relative;
     display: inline-block;
+  }
+
+  .acoes-perfil {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5em;
+  }
+
+  .botao-sair-perfil {
+    background-color: #a33;
+  }
+
+  .botao-sair-perfil:hover {
+    background-color: #c44;
+  }
+
+  .erro-sair-perfil {
+    color: #fbb;
   }
 
   .perfil-foto-sem-foto {
