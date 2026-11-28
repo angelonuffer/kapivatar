@@ -14,6 +14,14 @@ import {
 
 export { gravar_dado }
 
+export const continuar_sem_diretorio_local = async () => {
+  await remover_handle_do_perfil()
+  diretorio_selecionado = null
+  sincronizacao_iniciada = false
+  banco_aberto = false
+  nome_dispositivo_local_promise = null
+}
+
 const aguardar_rota = (promessa, sinal) => {
   if (!sinal) return Promise.resolve(promessa)
   if (sinal.aborted) return Promise.reject(sinal.reason)
