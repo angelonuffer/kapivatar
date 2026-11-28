@@ -31,7 +31,6 @@ export default defineConfig({
     conditions: ["browser"],
   },
   optimizeDeps: {
-    exclude: ["@sqlite.org/sqlite-wasm"],
   },
   test: {
     environment: "jsdom",

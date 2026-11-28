@@ -72,7 +72,7 @@
       const foto = await salvar_imagem("foto")
       if (foto) dados.foto = [{ data: agora, valor: foto.hash }]
 
-      await aplicativo.gravar_dado_sqlite("perfil", dados)
+      await aplicativo.gravar_dado("perfil", dados)
       goto("/perfil")
     } catch (erro) {
       if (erro?.name !== "AbortError") {

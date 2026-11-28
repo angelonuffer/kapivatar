@@ -19,7 +19,7 @@
     ao_arquivar_assobio,
     ao_salvar_foto,
     ao_restaurar_foto,
-    atualizar_perfil_sqlite,
+    atualizar_perfil,
     fotos_perfil = [],
     visibilidade_foto = "privado",
   } = $props()
@@ -202,7 +202,7 @@
       dados_novos.capa = await salvar_imagem("capa", dados.capa)
       dados_novos.foto = await salvar_imagem("foto", dados.foto)
 
-      await atualizar_perfil_sqlite(dados_novos)
+      await atualizar_perfil(dados_novos)
 
       navegar("/perfil")
     } catch (erro) {

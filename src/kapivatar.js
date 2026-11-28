@@ -1,16 +1,18 @@
-import banco from "./banco.js"
 import {
-  abrir_banco_sqlite,
-  fechar_banco_sqlite,
-  ler_dado_sqlite,
-  gravar_dado_sqlite,
-  remover_dado_sqlite,
-  existe_dado_sqlite,
-  listar_referencias_texto_sqlite,
-  listar_dados_sqlite,
-} from "./sqlite.js"
+  ler_dado,
+  gravar_dado,
+  remover_dado,
+  existe_dado,
+  listar_dados,
+  listar_referencias_texto,
+  obter_diretorio_perfil,
+  gravar_handle_do_perfil,
+  remover_handle_do_perfil,
+  criar_diretorio_perfil,
+  abrir_diretorio_perfil,
+} from "./banco.ts"
 
-export { gravar_dado_sqlite }
+export { gravar_dado }
 
 const aguardar_rota = (promessa, sinal) => {
   if (!sinal) return Promise.resolve(promessa)
@@ -37,17 +39,9 @@ const aguardar_rota = (promessa, sinal) => {
   })
 }
 
-const banco_kapivatar = banco({
-  objectStores: [
-    {
-      name: "byName",
-    },
-  ],
-})
-
 let diretorio_selecionado = null
 let sincronizacao_iniciada = false
-let banco_sqlite_aberto = false
+let banco_aberto = true
 let nome_dispositivo_local_promise = null
 
 export const gerar_hash = async (conteudo) => {
@@ -181,8 +175,8 @@ const obter_valor_atual = (versoes) => {
   undefined)?.valor
 }
 
-const ler_perfil_sqlite = async () => {
-  const perfil = await ler_dado_sqlite("perfil")
+const ler_perfil = async () => {
+  const perfil = await ler_dado("perfil")
   if (!perfil || typeof perfil !== "object" || typeof perfil.chave_privada !== "object" || !perfil.chave_privada) return null
   let chave_privada
   let chave_publica
@@ -220,8 +214,8 @@ const ler_perfil_sqlite = async () => {
   }
 }
 
-const atualizar_perfil_sqlite = async (mudancas) => {
-  const perfil = await ler_dado_sqlite("perfil")
+const atualizar_perfil = async (mudancas) => {
+  const perfil = await ler_dado("perfil")
   if (!perfil || typeof perfil !== "object") throw new Error("Formato de arquivo de perfil não suportado.")
   const atualizado = { ...perfil }
   const data = new Date().toISOString()
@@ -237,11 +231,11 @@ const atualizar_perfil_sqlite = async (mudancas) => {
       atualizado[campo] = [...(Array.isArray(perfil[campo]) ? perfil[campo] : []), { data, valor }]
     }
   }
-  await gravar_dado_sqlite("perfil", atualizado)
+  await gravar_dado("perfil", atualizado)
 }
 
-const reparar_perfil_sqlite = async () => {
-  const atual = await ler_dado_sqlite("perfil")
+const reparar_perfil = async () => {
+  const atual = await ler_dado("perfil")
   const perfil = atual && typeof atual === "object" && !Array.isArray(atual) ? { ...atual } : {}
   let mudou = !atual || typeof atual !== "object" || Array.isArray(atual)
 
@@ -281,52 +275,25 @@ const reparar_perfil_sqlite = async () => {
     mudou = true
   }
 
-  if (mudou) await gravar_dado_sqlite("perfil", perfil)
-  return ler_perfil_sqlite()
-}
-
-const obter_handle_salvo = async () => {
-  const db = await banco_kapivatar
-  return new Promise((resolve, reject) => {
-    const request = db.transaction("byName", "readonly").objectStore("byName").get("arquivo_sqlite")
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
-  })
-}
-
-const gravar_handle_salvo = async (handle) => {
-  const db = await banco_kapivatar
-  return new Promise((resolve, reject) => {
-    const request = db.transaction("byName", "readwrite").objectStore("byName").put(handle, "arquivo_sqlite")
-    request.onsuccess = () => resolve()
-    request.onerror = () => reject(request.error)
-  })
-}
-
-const remover_handle_salvo = async () => {
-  const db = await banco_kapivatar
-  return new Promise((resolve, reject) => {
-    const request = db.transaction("byName", "readwrite").objectStore("byName").delete("arquivo_sqlite")
-    request.onsuccess = () => resolve()
-    request.onerror = () => reject(request.error)
-  })
+  if (mudou) await gravar_dado("perfil", perfil)
+  return ler_perfil()
 }
 
 const obter_diretorio_selecionado = async () => {
   if (diretorio_selecionado) return diretorio_selecionado
-  const handle = await obter_handle_salvo()
-  if (handle && handle.kind === "file" && typeof handle.getFile === "function") {
+  const handle = await obter_diretorio_perfil()
+  if (handle && handle.kind === "directory") {
     diretorio_selecionado = handle
     return handle
   }
   return null
 }
 
-const vfs_obter = async (key) => await ler_dado_sqlite(key)
+const vfs_obter = async (key) => await ler_dado(key)
 
 const vfs_salvar = async (key, value) => {
-  await gravar_dado_sqlite(key, value)
-  if (key !== "arquivo_sqlite") {
+  await gravar_dado(key, value)
+  if (key !== "arquivo_perfil") {
     publicar_alteracao_local(key, value, "gravar").catch((erro) => {
       console.error("Erro ao sincronizar dado local:", erro)
     })
@@ -334,23 +301,22 @@ const vfs_salvar = async (key, value) => {
 }
 
 const vfs_remover = async (key) => {
-  if (key === "arquivo_sqlite") {
-    await remover_handle_salvo()
+  if (key === "arquivo_perfil") {
+    await remover_handle_do_perfil()
     diretorio_selecionado = null
     sincronizacao_iniciada = false
-    banco_sqlite_aberto = false
+    banco_aberto = false
     nome_dispositivo_local_promise = null
-    await fechar_banco_sqlite()
     return
   }
-  await remover_dado_sqlite(key)
+  await remover_dado(key)
   publicar_alteracao_local(key, undefined, "remover").catch((erro) => {
     console.error("Erro ao sincronizar remoção local:", erro)
   })
 }
 
 const vfs_existe = async (key) => {
-  return existe_dado_sqlite(key)
+  return existe_dado(key)
 }
 
 class VirtualWritableStream {
@@ -432,6 +398,9 @@ class VirtualDirectoryHandle {
   }
 
   async getDirectoryHandle(name, options = {}) {
+    if (this.nativeHandle) {
+      return await this.nativeHandle.getDirectoryHandle(name, options)
+    }
     const key = "dir:" + this.prefix + name
     const existe = await vfs_existe(key)
     if (!existe && !options.create) {
@@ -450,8 +419,7 @@ export const obter_diretorio = async (sinal_rota) => {
   const handle = await aguardar_rota(obter_diretorio_selecionado(), sinal_rota)
   if (!handle) return null
   if (await handle.queryPermission({ mode: "readwrite" }) === "granted") {
-    await abrir_banco_sqlite(handle)
-    banco_sqlite_aberto = true
+    banco_aberto = true
     if (!sincronizacao_iniciada) {
       sincronizacao_iniciada = true
       sincronizar_pares_conhecidos().catch((erro) => {
@@ -462,61 +430,44 @@ export const obter_diretorio = async (sinal_rota) => {
   return new VirtualDirectoryHandle(handle.name, "", handle)
 }
 
-const opcoes_selecao_perfil = {
-  types: [{ description: "Perfil Kapivatar", accept: { "application/vnd.sqlite3": [".kapivatar", ".sqlite"] } }],
-}
-
 const validar_perfil_unico = async () => {
-  const perfil = await reparar_perfil_sqlite()
+  const perfil = await reparar_perfil()
   if (!perfil || !perfil.id || !perfil.chave_privada || !perfil.chave_publica) {
     throw new Error("Não foi possível preparar o perfil SQLite.")
   }
 }
 
 export const abrir_perfil = async () => {
-  if (typeof window.showOpenFilePicker !== "function") {
-    throw new Error("Este navegador não oferece suporte à seleção de arquivos.")
-  }
-  const [handle] = await window.showOpenFilePicker({
-    multiple: false,
-  })
-  await handle.requestPermission({ mode: "readwrite" })
+  const handle = await abrir_diretorio_perfil()
   const diretorio_anterior = diretorio_selecionado
-  await abrir_banco_sqlite(handle)
   dispositivos_pareados_cache_carregado = false
   try {
     await validar_perfil_unico()
   } catch (erro) {
     if (diretorio_anterior) {
-      await abrir_banco_sqlite(diretorio_anterior)
-    } else {
-      await fechar_banco_sqlite()
+      diretorio_selecionado = diretorio_anterior
     }
     throw erro
   }
   nome_dispositivo_local_promise = null
-  await gravar_handle_salvo(handle)
   diretorio_selecionado = handle
 }
 
-export const criar_arquivo_perfil = async (nome_sugerido = "kapivatar.kapivatar") => {
-  if (typeof window.showSaveFilePicker !== "function") {
-    throw new Error("Este navegador não oferece suporte à criação de arquivos.")
-  }
-  const handle = await window.showSaveFilePicker({
-    suggestedName: nome_sugerido,
-    ...opcoes_selecao_perfil,
-  })
-  await handle.requestPermission({ mode: "readwrite" })
-  await abrir_banco_sqlite(handle, { criar: true })
+export const criar_arquivo_perfil = async (_nome_sugerido = "kapivatar") => {
+  const handle = await criar_diretorio_perfil()
   nome_dispositivo_local_promise = null
-  await gravar_handle_salvo(handle)
   diretorio_selecionado = handle
 }
 
 export const ler_arquivo = async (diretorio, nome) => {
   if (!diretorio) return null
   try {
+    if (/^[a-f0-9]{64}$/i.test(nome)) {
+      const objetos = await diretorio.getDirectoryHandle?.("objetos", { create: false })
+      if (!objetos) return null
+      const handle = await objetos.getFileHandle(nome)
+      return await handle.getFile()
+    }
     const handle = await diretorio.getFileHandle(nome)
     const file = await handle.getFile()
     return file
@@ -527,14 +478,17 @@ export const ler_arquivo = async (diretorio, nome) => {
 }
 
 export const escrever_arquivo = async (diretorio, nome, conteudo) => {
-  const handle = await diretorio.getFileHandle(nome, { create: true })
+  const destino = /^[a-f0-9]{64}$/i.test(nome)
+    ? await diretorio.getDirectoryHandle("objetos", { create: true })
+    : diretorio
+  const handle = await destino.getFileHandle(nome, { create: true })
   const writable = await handle.createWritable()
   await writable.write(conteudo)
   await writable.close()
 }
 
 window.obter_id_perfil_selecionado = async (sinal_rota) => {
-  const perfil = await aguardar_rota(ler_perfil_sqlite(), sinal_rota)
+  const perfil = await aguardar_rota(ler_perfil(), sinal_rota)
   return perfil?.id || null
 }
 
@@ -761,13 +715,13 @@ const obter_id_dispositivo_local = () => {
 const obter_nome_dispositivo_local = () => {
   if (!nome_dispositivo_local_promise) {
     nome_dispositivo_local_promise = (async () => {
-      const perfil = await ler_perfil_sqlite()
+      const perfil = await ler_perfil()
       if (perfil?.dispositivo?.nome) {
         id_dispositivo_local = perfil.dispositivo.id
         return perfil.dispositivo.nome
       }
       const nome = `Dispositivo ${crypto.randomUUID().slice(0, 8)}`
-      if (perfil) await atualizar_perfil_sqlite({ dispositivo: { id: obter_id_dispositivo_local(), nome } })
+      if (perfil) await atualizar_perfil({ dispositivo: { id: obter_id_dispositivo_local(), nome } })
       return nome
     })()
     nome_dispositivo_local_promise.catch(() => {
@@ -778,7 +732,7 @@ const obter_nome_dispositivo_local = () => {
 }
 
 const renomear_dispositivo_local = async (nome) => {
-  await atualizar_perfil_sqlite({ dispositivo: { id: obter_id_dispositivo_local(), nome } })
+  await atualizar_perfil({ dispositivo: { id: obter_id_dispositivo_local(), nome } })
   nome_dispositivo_local_promise = Promise.resolve(nome)
 }
 
@@ -801,7 +755,7 @@ export const carregar_dispositivos_pareados = async () => {
       }
     }
   } catch {}
-  const perfil = await ler_dado_sqlite("perfil")
+  const perfil = await ler_dado("perfil")
   const do_banco = Array.isArray(perfil?.outros_dispositivos) ? perfil.outros_dispositivos : []
   const legados = Array.isArray(dispositivos_pareados_cache) ? dispositivos_pareados_cache : []
   const dispositivos = new Map(do_banco.map((dispositivo) => [dispositivo.id, dispositivo]))
@@ -815,7 +769,7 @@ export const carregar_dispositivos_pareados = async () => {
   dispositivos_pareados_cache = [...dispositivos.values()]
   dispositivos_pareados_cache_carregado = true
   if (legados.length && perfil) {
-    await atualizar_perfil_sqlite({
+    await atualizar_perfil({
       outros_dispositivos: dispositivos_pareados_cache.map(({ id, nome, chave_secreta, pareado_em }) =>
         ({ id, nome, chave_secreta, pareado_em })),
     })
@@ -854,7 +808,7 @@ const salvar_dispositivo_pareado = async (dispositivo) => {
   else dispositivos.push(atualizado)
   dispositivos_pareados_cache = dispositivos
   dispositivos_pareados_cache_carregado = true
-  await atualizar_perfil_sqlite({
+  await atualizar_perfil({
     outros_dispositivos: dispositivos.map(({ id, nome, chave_secreta, pareado_em }) =>
       ({ id, nome, chave_secreta, pareado_em })),
   })
@@ -970,7 +924,7 @@ const serializar_valor_sincronizacao = async (valor) => {
 }
 
 const publicar_registro_sincronizacao = async (topico, chave_secreta, chave, registro) => {
-  if (chave === "arquivo_sqlite" || typeof chave !== "string" || chave.length > 512) return
+  if (chave === "arquivo_perfil" || typeof chave !== "string" || chave.length > 512) return
   const { formato, bytes } = registro.operacao === "remover"
     ? { formato: "vazio", bytes: new Uint8Array() }
     : await serializar_valor_sincronizacao(registro.valor)
@@ -1018,7 +972,7 @@ const publicar_alteracao_local = async (chave, valor, operacao) => {
 }
 
 const sincronizar_banco_com_par = async (topico, chave_secreta) => {
-  const dados = await listar_dados_sqlite()
+  const dados = await listar_dados()
   const chaves_presentes = new Set(dados.map(([chave]) => chave))
   for (const [chave, valor] of dados) {
     const versao = ler_versoes_sincronizacao()[chave] || nova_versao_sincronizacao(chave)
@@ -1035,7 +989,7 @@ const sincronizar_banco_com_par = async (topico, chave_secreta) => {
 }
 
 const solicitar_sincronizacao_dispositivo = async (topico, chave_secreta) => {
-  if (!banco_sqlite_aberto) return
+  if (!banco_aberto) return
   const solicitação = await criptografar_mensagem_pareamento(chave_secreta, topico, {
     versao: 1,
     tipo: "sincronizacao_solicitar",
@@ -1046,7 +1000,7 @@ const solicitar_sincronizacao_dispositivo = async (topico, chave_secreta) => {
 }
 
 const sincronizar_pares_conhecidos = async () => {
-  if (!banco_sqlite_aberto) return
+  if (!banco_aberto) return
   const dispositivos = await carregar_dispositivos_pareados()
   for (const dispositivo of dispositivos) {
     if (!dispositivo.chave_secreta) continue
@@ -1062,7 +1016,7 @@ const decodificar_fragmento_sincronizacao = (mensagem) => {
     typeof mensagem.dispositivo_id !== "string" ||
     typeof mensagem.chave !== "string" ||
     mensagem.chave.length > 512 ||
-    mensagem.chave === "arquivo_sqlite" ||
+    mensagem.chave === "arquivo_perfil" ||
     !["gravar", "remover"].includes(mensagem.operacao) ||
     !["texto", "json", "binario", "vazio"].includes(mensagem.formato) ||
     typeof mensagem.transferencia_id !== "string" ||
@@ -1085,7 +1039,7 @@ const decodificar_fragmento_sincronizacao = (mensagem) => {
 }
 
 const processar_mensagem_sincronizacao = async (topico, chave_secreta, mensagem) => {
-  if (!banco_sqlite_aberto) return
+  if (!banco_aberto) return
   const pareado = (await carregar_dispositivos_pareados()).find((item) =>
     item.chave_secreta === chave_secreta && item.id === mensagem.dispositivo_id)
   if (
@@ -1155,8 +1109,8 @@ const processar_mensagem_sincronizacao = async (topico, chave_secreta, mensagem)
   else if (transferencia.formato === "binario") valor = conteudo.buffer
   else if (transferencia.operacao !== "remover") throw new Error("Formato de sincronização inválido.")
 
-  if (transferencia.operacao === "remover") await remover_dado_sqlite(transferencia.chave)
-  else await gravar_dado_sqlite(transferencia.chave, valor)
+  if (transferencia.operacao === "remover") await remover_dado(transferencia.chave)
+  else await gravar_dado(transferencia.chave, valor)
   salvar_versao_sincronizacao(transferencia.chave, {
     ...transferencia.versao,
     operacao: transferencia.operacao,
@@ -1189,19 +1143,13 @@ const salvar_perfil_recebido_pareamento = async (perfil_recebido, dispositivo_re
     },
   ]
 
-  const [handle] = await window.showSaveFilePicker({
-    suggestedName: "perfil.kapivatar",
-    ...opcoes_selecao_perfil,
-  })
-  await handle.requestPermission({ mode: "readwrite" })
-  await abrir_banco_sqlite(handle, { criar: true })
+  const handle = await criar_diretorio_perfil()
   dispositivos_pareados_cache = null
   dispositivos_pareados_cache_carregado = false
-  await gravar_dado_sqlite("perfil", perfil)
+  await gravar_dado("perfil", perfil)
   nome_dispositivo_local_promise = Promise.resolve(dispositivo_local.nome)
-  await gravar_handle_salvo(handle)
   diretorio_selecionado = handle
-  banco_sqlite_aberto = true
+  banco_aberto = true
   sincronizacao_iniciada = true
   await validar_perfil_unico()
 }
@@ -1238,7 +1186,7 @@ const processar_mensagem_pareamento = async (topico, envelope) => {
       Number.isSafeInteger(mensagem.criado_em) &&
       mensagem.criado_em <= Date.now() + 120_000 &&
       Date.now() - mensagem.criado_em <= 120_000 &&
-      banco_sqlite_aberto
+      banco_aberto
     ) await sincronizar_banco_com_par(topico, chave)
     return
   }
@@ -1259,7 +1207,7 @@ const processar_mensagem_pareamento = async (topico, envelope) => {
     const dispositivo_local = await obter_dispositivo_local()
     if (mensagem.dispositivo?.id === dispositivo_local.id) return
     const dispositivo_remoto = validar_dispositivo_pareado(mensagem.dispositivo)
-    const perfil_recebido = await ler_dado_sqlite("perfil")
+    const perfil_recebido = await ler_dado("perfil")
     if (!perfil_recebido) {
       atualizar_status_pareamento("Abra um perfil antes de confirmar o pareamento.")
       return
@@ -1328,7 +1276,7 @@ const iniciar_pareamento = async (chave_informada, botao, status) => {
 }
 
 const enviar_solicitacao_contato = async (id_alvo, eh_retentativa = false) => {
-  const perfil = await ler_perfil_sqlite()
+  const perfil = await ler_perfil()
   if (!perfil) throw new Error("Formato de arquivo de perfil não suportado.")
   const meu_perfil_publico = {
     capa: perfil.capa,
@@ -1360,7 +1308,7 @@ const enviar_solicitacao_contato = async (id_alvo, eh_retentativa = false) => {
 }
 
 const enviar_confirmacao_aceite = async (id_meu_perfil, perfil_solicitante) => {
-  const perfil = await ler_perfil_sqlite()
+  const perfil = await ler_perfil()
   if (!perfil) throw new Error("Formato de arquivo de perfil não suportado.")
   const meu_perfil_publico = {
     capa: perfil.capa,
@@ -1506,7 +1454,7 @@ window.processar_mensagem_mqtt = async (dados) => {
   if (dados.id_destino && dados.mensagem_criptografada) {
     if (id_perfil === dados.id_destino) {
       // Descriptografar somente com a chave privada do perfil selecionado.
-      const perfil = await ler_perfil_sqlite()
+      const perfil = await ler_perfil()
       if (perfil) {
         try {
           const chave_privada = perfil.chave_privada

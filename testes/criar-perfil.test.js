@@ -10,7 +10,7 @@ const callbacks = vi.hoisted(() => ({
   exportar_chave: vi.fn(async () => ({ kty: "EC" })),
   gerar_hash: vi.fn(async () => "hash"),
   escrever_arquivo: vi.fn(async () => {}),
-  gravar_dado_sqlite: vi.fn(async () => {}),
+  gravar_dado: vi.fn(async () => {}),
   obter_dispositivo_local: vi.fn(async () => ({ id: "dispositivo", nome: "Este dispositivo" })),
   carregar_dispositivos_pareados: vi.fn(async () => []),
   goto: vi.fn(),
@@ -46,7 +46,7 @@ describe("CriarPerfil", () => {
 
     expect(callbacks.criar_arquivo_perfil).toHaveBeenCalledWith("Capivara.kapivatar")
     await waitFor(() => {
-      expect(callbacks.gravar_dado_sqlite).toHaveBeenCalled()
+      expect(callbacks.gravar_dado).toHaveBeenCalled()
       expect(callbacks.goto).toHaveBeenCalledWith("/perfil")
     })
   })

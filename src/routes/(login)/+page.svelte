@@ -6,15 +6,15 @@
 
   const navegar = (url) => goto(url)
 
-  const escolher_arquivo = async () => {
+  const selecionar_diretorio = async () => {
     erro_selecao = ""
     try {
       await aplicativo.abrir_perfil()
-      await navegar("/")
+      await navegar("/perfil")
     } catch (erro) {
       if (erro?.name !== "AbortError") {
-        console.error("Erro ao selecionar o arquivo de dados:", erro)
-        erro_selecao = "Não foi possível acessar o arquivo selecionado. Tente novamente."
+        console.error("Erro ao selecionar o diretório do perfil:", erro)
+        erro_selecao = "Não foi possível acessar o diretório selecionado. Tente novamente."
       }
     }
   }
@@ -25,13 +25,9 @@
 </svelte:head>
 
 <p>Entrar no Kapivatar</p>
-<button class="botao-login-secundario" onclick={() => navegar("/perfil/criar")}>
-  <span class="material-symbols-outlined">person_add</span>
-  <span>Criar perfil</span>
-</button>
-<button class="botao-login-secundario" onclick={escolher_arquivo}>
-  <span class="material-symbols-outlined">person</span>
-  <span>Abrir perfil</span>
+<button class="botao-login-secundario" onclick={selecionar_diretorio}>
+  <span class="material-symbols-outlined">folder_shared</span>
+  <span>Selecionar diretório do perfil</span>
 </button>
 <button class="botao-login-secundario" onclick={() => navegar("/dispositivos/parear/receber")}>
   <span class="material-symbols-outlined">devices</span>
