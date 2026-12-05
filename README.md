@@ -67,7 +67,7 @@ npm run dev
 
 O Vite informa no terminal o endereço local, normalmente `http://localhost:5173`.
 
-Para gerar os arquivos de produção em `dist/`, execute:
+Para gerar os arquivos de produção em `build/`, execute:
 
 ```bash
 npm run build
