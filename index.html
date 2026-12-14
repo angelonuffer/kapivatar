@@ -1,13 +1,22 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Kapivatar</title>
-    <link rel="stylesheet" href="/src/kapivatar.css" />
-    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+    <title>kapivatar</title>
   </head>
   <body>
-    <script type="module" src="/src/kapivatar.js"></script>
+    <div id="app"></div>
+    <script type="module">
+      import { mount } from 'svelte';
+      import BibliotecaLayout from 'biblioteca-layout';
+      import configuração from '/src/kapivatar.ts';
+
+      mount(BibliotecaLayout, {
+        target: document.getElementById('app'),
+        props: configuração,
+      });
+    </script>
   </body>
 </html>

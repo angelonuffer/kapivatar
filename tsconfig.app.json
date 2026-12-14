@@ -14,7 +14,7 @@
      * of JS in `.svelte` files.
      */
     "allowJs": true,
-    "checkJs": false,
+    "checkJs": true,
     "moduleDetection": "force"
   },
   "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.svelte"]

@@ -1,36 +1,35 @@
 # Kapivatar
 
 <h3>
-  <img src="src/kapivatar.svg" width="42" align="center">
+  <img src="public/kapivatar.svg" width="42" align="center">
   &nbsp;
   <span>Sua identidade pertence a você!</span>
 </h3>
 
 O Kapivatar é uma rede social descentralizada que coloca o usuário no controle total de seus dados. Acreditamos que a internet deve ser descentralizada por padrão, e por isso o Kapivatar não armazena suas senhas, fotos ou conversas em servidores centrais. Tudo é processado e armazenado localmente no seu navegador e no seu sistema de arquivos.
 
-![Capivara](src/capivara.jpeg)
+![Capivara](public/capivara.jpeg)
 
 ## 🌟 Filosofia
 
-O projeto baseia-se na premissa de que a soberania digital é um direito. Ao utilizar o poder das APIs modernas dos navegadores, o Kapivatar permite que você:
-- **Autentique-se sem senhas centrais:** Utilizando sua própria estrutura de dados.
-- **Armazenamento Local:** Cada perfil é guardado em seu próprio arquivo SQLite escolhido no computador através da File System Access API. O arquivo sugerido usa a extensão `.kapivatar`.
-- **Privacidade por Padrão:** O que é seu, permanece com você.
+O projeto baseia-se na premissa de que a soberania digital é um direito:
+- **Dados locais:** os dados são guardados na pasta escolhida pelo usuário.
+- **Sem conta central:** a aplicação não usa cadastro ou autenticação em servidor.
+- **Privacidade por padrão:** os dados não são enviados automaticamente para nenhum serviço externo.
 
 ## 🛠 Tecnologias
 
-- **Frontend:** HTML5, CSS3 e JavaScript, com [SvelteKit](https://svelte.dev/docs/kit) e [Vite](https://vite.dev/) para roteamento e build.
-- **Persistência de Dados:** Os dados de um único perfil são armazenados no arquivo SQLite escolhido; o [IndexedDB](https://developer.mozilla.org/pt-BR/docs/Web/API/IndexedDB_API) persiste apenas o acesso ao arquivo.
-- **Banco de Dados:** IndexedDB para dados locais e File System Access API para sincronizar `perfil.json` e mídias em `objetos/`.
-- **Acesso ao Sistema de Arquivos:** [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/File_System_Access_API) para selecionar ou criar o arquivo do perfil.
-- **Infraestrutura:** [Cloudflare Workers](https://workers.cloudflare.com/) para entrega de assets.
-- **Testes:** [Playwright](https://playwright.dev/) para testes de ponta a ponta (E2E).
+- **Frontend:** HTML, TypeScript e [Svelte](https://svelte.dev/).
+- **Interface:** [biblioteca-layout](https://github.com/angelonuffer/biblioteca-layout).
+- **Build:** [Vite](https://vite.dev/).
+- **Acesso ao sistema de arquivos:** [File System Access API](https://developer.mozilla.org/docs/Web/API/File_System_Access_API).
+- **Formato local:** arquivo JSON chamado `kapivatar.json`.
 
-## Sincronização entre dispositivos
+## Estrutura atual
 
-Dispositivos pareados sincronizam os dados do arquivo SQLite pelo MQTT. O conteúdo é criptografado de ponta a ponta com AES-GCM e uma chave derivada por HKDF da chave secreta compartilhada no pareamento; essa chave não é publicada. O broker ainda pode observar tópicos, horários e tamanhos das mensagens. Os dados são fragmentados para transporte, e alterações concorrentes são resolvidas pela versão mais recente (com o ID do dispositivo como desempate).
-
-A chave compartilhada é mantida no armazenamento local do navegador para permitir a sincronização futura. A sincronização acontece quando o arquivo de dados está aberto; handles de arquivos e outras permissões locais não são transferidos. Como em qualquer aplicação web, scripts executados na mesma origem podem acessar dados guardados pelo navegador.
+- `index.html` monta a interface a partir da configuração da aplicação.
+- `src/kapivatar.ts` define o título, a opção de login e a leitura ou criação de `kapivatar.json`.
+- `vite.config.ts` configura o Svelte e o Vite.
 
 ## 🚀 Como Executar o Projeto
 
@@ -52,11 +51,6 @@ A chave compartilhada é mantida no armazenamento local do navegador para permit
    npm install
    ```
 
-3. Instale os navegadores do Playwright:
-   ```bash
-   npx playwright install chromium --with-deps
-   ```
-
 ### Execução Local
 
 Inicie o servidor de desenvolvimento do Vite:
@@ -67,7 +61,7 @@ npm run dev
 
 O Vite informa no terminal o endereço local, normalmente `http://localhost:5173`.
 
-Para gerar os arquivos de produção em `build/`, execute:
+Para gerar os arquivos de produção em `dist/`, execute:
 
 ```bash
 npm run build
@@ -81,13 +75,7 @@ npm run preview
 
 O servidor de preview é destinado à verificação local do build, não à hospedagem em produção.
 
-## 🧪 Testes
-
-Os testes são realizados utilizando o Playwright. Para executá-los, use:
-
-```bash
-npm test
-```
+## 🧪 Verificação
 
 Para verificar os tipos e diagnósticos do projeto, use:
 
@@ -95,8 +83,6 @@ Para verificar os tipos e diagnósticos do projeto, use:
 npm run check
 ```
 
-No GitHub Actions, cada execução disponibiliza o relatório Playwright original e a página gerada como artefato quando gerados. O relatório da branch principal é publicado em `https://angelonuffer.github.io/kapivatar/latest/`. PRs do próprio repositório também publicam um preview público em `https://angelonuffer.github.io/kapivatar/previews/pr-<número>/`; o preview é removido quando o PR é fechado. PRs de forks continuam executando os testes e disponibilizando o artefato, mas não publicam no Pages. Esses relatórios e suas capturas são públicos: não inclua dados sensíveis nos testes.
-
 ## 📄 Licença
 
-Este projeto está licenciado sob a licença **CC0 (Creative Commons Zero)**. Você pode copiar, modificar, distribuir e executar o trabalho, mesmo para fins comerciais, tudo sem pedir permissão.
+Este projeto está licenciado sob a licença **MIT**. Você pode usar, copiar, modificar, distribuir e executar o trabalho, inclusive para fins comerciais, desde que preserve os avisos de copyright e a licença MIT.
