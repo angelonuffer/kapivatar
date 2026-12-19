@@ -14,7 +14,7 @@ export default {
             mode: "read",
           });
 
-          let usuário: { nome: string };
+          let usuário: { nome: string; foto?: string };
 
           try {
             const arquivo = await diretório.getFileHandle("kapivatar.json");
@@ -35,7 +35,18 @@ export default {
               throw new Error("Permissão de escrita não concedida");
             }
 
-            usuário = { nome: "Kapivatar" };
+            const nomeFoto = "foto.svg";
+            const respostaFoto = await fetch("/kapivatar.svg");
+            if (respostaFoto.ok) {
+              const arquivoFoto = await diretório.getFileHandle(nomeFoto, {
+                create: true,
+              });
+              const fotoGravável = await arquivoFoto.createWritable();
+              await fotoGravável.write(await respostaFoto.blob());
+              await fotoGravável.close();
+            }
+
+            usuário = { nome: "Kapivatar", foto: nomeFoto };
             const arquivo = await diretório.getFileHandle("kapivatar.json", {
               create: true,
             });
@@ -44,11 +55,31 @@ export default {
             await arquivoGravável.close();
           }
 
+          let foto = usuário.foto;
+          if (
+            foto &&
+            !foto.startsWith("/") &&
+            !foto.startsWith("http://") &&
+            !foto.startsWith("https://") &&
+            !foto.startsWith("data:") &&
+            !foto.startsWith("blob:")
+          ) {
+            try {
+              const arquivoFoto = await diretório.getFileHandle(foto);
+              foto = URL.createObjectURL(await arquivoFoto.getFile());
+            } catch {
+              foto = undefined;
+            }
+          }
+
           return {
             ...aplicativo,
             login: {
               ...aplicativo.login,
-              usuário,
+              usuário: {
+                ...usuário,
+                foto,
+              },
             },
           };
         },
