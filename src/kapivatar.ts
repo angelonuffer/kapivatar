@@ -48,14 +48,22 @@ export default {
               throw new Error("Permissão de escrita não concedida");
             }
 
-            const nomeFoto = "foto.svg";
+            let nomeFoto: string | undefined;
             const respostaFoto = await fetch("/kapivatar.svg");
             if (respostaFoto.ok) {
+              const foto = await respostaFoto.blob();
+              const hash = await crypto.subtle.digest(
+                "SHA-256",
+                await foto.arrayBuffer(),
+              );
+              nomeFoto = `${Array.from(new Uint8Array(hash))
+                .map((byte) => byte.toString(16).padStart(2, "0"))
+                .join("")}`;
               const arquivoFoto = await diretório.getFileHandle(nomeFoto, {
                 create: true,
               });
               const fotoGravável = await arquivoFoto.createWritable();
-              await fotoGravável.write(await respostaFoto.blob());
+              await fotoGravável.write(foto);
               await fotoGravável.close();
             }
 
