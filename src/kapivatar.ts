@@ -105,6 +105,19 @@ export default {
           };
         },
       },
+      {
+        rótulo: "Criar perfil temporário",
+        ação: async (aplicativo: any) => ({
+          ...aplicativo,
+          login: {
+            ...aplicativo.login,
+            usuário: {
+              nome: "Kapivatar",
+              foto: "/kapivatar.svg",
+            },
+          },
+        }),
+      },
     ],
   },
 };
