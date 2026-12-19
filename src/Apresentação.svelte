@@ -1,4 +1,4 @@
-<div>
+<div class="apresentação">
     <img class="login-logo" src="/kapivatar.svg" alt="Kapivatar Logo" />
     <div class="coluna login-info">
     <h1>Sua identidade pertence a você!</h1>
@@ -12,10 +12,18 @@
 </div>
 
 <style>
+    .apresentação {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
     .login-logo {
         display: block;
         margin: 0 auto;
         max-width: 100px;
+        width: 100%;
+        height: auto;
     }
 
     .login-info {
@@ -24,9 +32,13 @@
     }
 
     .login-imagem {
+        display: block;
+        width: 100%;
         max-width: 600px;
-        margin: 20px 0;
+        height: auto;
+        margin: 20px auto;
         border-radius: 8px;
+        object-fit: contain;
     }
 
     .login-descricao {
