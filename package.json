@@ -23,6 +23,6 @@
     "vite": "^8.4.3"
   },
   "dependencies": {
-    "biblioteca-layout": "github:angelonuffer/biblioteca-layout#2b3e640efb7cb22f869aa3406662a999a27e058d"
+    "biblioteca-layout": "github:angelonuffer/biblioteca-layout#c106c4929c5cbd2351eb80216c2e6cf9fd482e90"
   }
 }
