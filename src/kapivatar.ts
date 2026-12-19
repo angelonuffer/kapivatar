@@ -1,8 +1,21 @@
 import Apresentação from './Apresentação.svelte';
+import AddressBookIcon from 'phosphor-svelte/lib/AddressBookIcon';
+import ArrowsClockwiseIcon from 'phosphor-svelte/lib/ArrowsClockwiseIcon';
 
 export default {
   título: 'Kapivatar',
-  seções: [],
+  seções: [
+    {
+      título: "Contatos",
+      ícone: AddressBookIcon,
+      rota: "contatos",
+    },
+    {
+      título: "Sincronização",
+      ícone: ArrowsClockwiseIcon,
+      rota: "sincronizacao",
+    },
+  ],
   corPrimária: 'rgb(108, 66, 37)',
   login: {
     apresentação: Apresentação,
