@@ -89,7 +89,7 @@ export default {
         },
       },
       {
-        rótulo: "Criar perfil temporário",
+        rótulo: "Criar kapivatar temporário",
         ação: async (aplicativo: any) => ({
           ...aplicativo,
           login: {
