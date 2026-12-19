@@ -27,7 +27,7 @@ export default {
             mode: "read",
           });
 
-          let usuário: { nome: string; foto?: string };
+          let usuário: { nome?: string; foto?: string };
 
           try {
             const arquivo = await diretório.getFileHandle("kapivatar.json");
@@ -48,34 +48,16 @@ export default {
               throw new Error("Permissão de escrita não concedida");
             }
 
-            let nomeFoto: string | undefined;
-            const respostaFoto = await fetch("/kapivatar.svg");
-            if (respostaFoto.ok) {
-              const foto = await respostaFoto.blob();
-              const hash = await crypto.subtle.digest(
-                "SHA-256",
-                await foto.arrayBuffer(),
-              );
-              nomeFoto = `${Array.from(new Uint8Array(hash))
-                .map((byte) => byte.toString(16).padStart(2, "0"))
-                .join("")}`;
-              const arquivoFoto = await diretório.getFileHandle(nomeFoto, {
-                create: true,
-              });
-              const fotoGravável = await arquivoFoto.createWritable();
-              await fotoGravável.write(foto);
-              await fotoGravável.close();
-            }
-
-            usuário = { nome: "Kapivatar", foto: nomeFoto };
             const arquivo = await diretório.getFileHandle("kapivatar.json", {
               create: true,
             });
             const arquivoGravável = await arquivo.createWritable();
-            await arquivoGravável.write(JSON.stringify(usuário));
+            await arquivoGravável.write("{}");
             await arquivoGravável.close();
+            usuário = {};
           }
 
+          const nome = usuário.nome ?? "Kapivatar";
           let foto = usuário.foto;
           if (
             foto &&
@@ -89,16 +71,17 @@ export default {
               const arquivoFoto = await diretório.getFileHandle(foto);
               foto = URL.createObjectURL(await arquivoFoto.getFile());
             } catch {
-              foto = undefined;
+              foto = "/kapivatar.svg";
             }
           }
+          foto ??= "/kapivatar.svg";
 
           return {
             ...aplicativo,
             login: {
               ...aplicativo.login,
               usuário: {
-                ...usuário,
+                nome,
                 foto,
               },
             },
