@@ -37,14 +37,14 @@ async function guardarDiretório(diretório: FileSystemDirectoryHandle) {
   }
 }
 
-async function carregarDiretório() {
+async function carregarDiretórios() {
   const banco = await abrirBanco();
 
   try {
-    return await new Promise<FileSystemDirectoryHandle | undefined>((resolve, reject) => {
+    return await new Promise<FileSystemDirectoryHandle[]>((resolve, reject) => {
       const transação = banco.transaction(nomeStoreSincronizações, "readonly");
-      const consulta = transação.objectStore(nomeStoreSincronizações).openCursor();
-      consulta.onsuccess = () => resolve(consulta.result?.value);
+      const consulta = transação.objectStore(nomeStoreSincronizações).getAll();
+      consulta.onsuccess = () => resolve(consulta.result as FileSystemDirectoryHandle[]);
       consulta.onerror = () => reject(consulta.error);
     });
   } finally {
@@ -103,8 +103,28 @@ async function carregarIdentidade(
   };
 }
 
+const sincronização = {
+  título: "Sincronização",
+  ícone: ArrowsClockwiseIcon,
+  rota: "sincronizacao",
+  campos: [
+    {
+      rótulo: "Título",
+      campo: "título",
+      tipo: "texto",
+    },
+  ],
+  itens: [] as {
+    título: string;
+  }[],
+};
+
 export default async () => {
-  const diretório = await carregarDiretório();
+  const diretórios = await carregarDiretórios();
+  const diretório = diretórios[0];
+  sincronização.itens = diretórios.map((diretório) => ({
+    título: diretório.name,
+  }));
   let usuário: { nome?: string; foto?: string } | undefined;
 
   if (diretório) {
@@ -123,11 +143,7 @@ export default async () => {
       ícone: AddressBookIcon,
       rota: "contatos",
     },
-    {
-      título: "Sincronização",
-      ícone: ArrowsClockwiseIcon,
-      rota: "sincronizacao",
-    },
+    sincronização,
   ],
   corPrimária: 'rgb(108, 66, 37)',
   login: {
