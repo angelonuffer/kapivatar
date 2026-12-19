@@ -67,22 +67,19 @@ async function carregarUsuário(diretório: FileSystemDirectoryHandle) {
       erro instanceof DOMException &&
       erro.name === "NotFoundError"
     ) {
-      return {};
+      return undefined;
     }
     throw erro;
   }
 }
 
-export default async () => {
-  const diretório = await carregarDiretório();
-  let usuário: { nome?: string; foto?: string } | undefined;
-
-  if (diretório) {
-    usuário = await carregarUsuário(diretório);
-  }
-
+async function carregarIdentidade(
+  usuário: { nome?: string; foto?: string } | undefined,
+  diretório?: FileSystemDirectoryHandle,
+) {
   const nome = usuário?.nome ?? "Kapivatar";
   let foto = usuário?.foto;
+
   if (
     diretório &&
     foto &&
@@ -99,7 +96,24 @@ export default async () => {
       foto = "/kapivatar.svg";
     }
   }
-  foto ??= "/kapivatar.svg";
+
+  return {
+    nome,
+    foto: foto ?? "/kapivatar.svg",
+  };
+}
+
+export default async () => {
+  const diretório = await carregarDiretório();
+  let usuário: { nome?: string; foto?: string } | undefined;
+
+  if (diretório) {
+    usuário = await carregarUsuário(diretório);
+  }
+
+  if (usuário) {
+    usuário = await carregarIdentidade(usuário, diretório);
+  }
 
   return {
   título: 'Kapivatar',
@@ -119,12 +133,7 @@ export default async () => {
   login: {
     apresentação: Apresentação,
     ...(usuário
-      ? {
-          usuário: {
-            nome,
-            foto,
-          },
-        }
+      ? { usuário }
       : {}),
     opções: [
       {
@@ -164,24 +173,7 @@ export default async () => {
             usuário = {};
           }
 
-          const nome = usuário.nome ?? "Kapivatar";
-          let foto = usuário.foto;
-          if (
-            foto &&
-            !foto.startsWith("/") &&
-            !foto.startsWith("http://") &&
-            !foto.startsWith("https://") &&
-            !foto.startsWith("data:") &&
-            !foto.startsWith("blob:")
-          ) {
-            try {
-              const arquivoFoto = await diretório.getFileHandle(foto);
-              foto = URL.createObjectURL(await arquivoFoto.getFile());
-            } catch {
-              foto = "/kapivatar.svg";
-            }
-          }
-          foto ??= "/kapivatar.svg";
+          usuário = await carregarIdentidade(usuário, diretório);
 
           await guardarDiretório(diretório);
 
@@ -189,10 +181,7 @@ export default async () => {
             ...aplicativo,
             login: {
               ...aplicativo.login,
-              usuário: {
-                nome,
-                foto,
-              },
+              usuário,
             },
           };
         },
