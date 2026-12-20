@@ -23,7 +23,7 @@
     "vite": "^8.4.3"
   },
   "dependencies": {
-    "biblioteca-layout": "github:angelonuffer/biblioteca-layout#c106c4929c5cbd2351eb80216c2e6cf9fd482e90",
+    "biblioteca-layout": "github:angelonuffer/biblioteca-layout#2f760031194926948d43277f19cdeec848fb424a",
     "phosphor-svelte": "^3.1.1"
   }
 }
